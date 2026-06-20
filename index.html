@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Loan Payoff &amp; Interest Calculator</title>
+<style>
+  :root {
+    --bg: #0f1226;
+    --bg-soft: #171a35;
+    --card: #ffffff;
+    --ink: #1b2138;
+    --muted: #6b7280;
+    --line: #e6e8f0;
+    --brand: #5b6cff;
+    --brand-2: #00c6a9;
+    --accent: #ff7a59;
+    --good: #12b886;
+    --bad: #e03131;
+    --chip: #eef0ff;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(20, 24, 60, 0.08);
+    --shadow-sm: 0 2px 10px rgba(20, 24, 60, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(1200px 600px at 80% -10%, #2a2f63 0%, transparent 60%),
+                radial-gradient(900px 500px at -10% 0%, #143a52 0%, transparent 55%),
+                var(--bg);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px 18px 64px;
+  }
+
+  header.page {
+    color: #fff;
+    text-align: center;
+    margin-bottom: 26px;
+  }
+  header.page h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    letter-spacing: -0.02em;
+  }
+  header.page p {
+    margin: 0;
+    color: #c7cbe6;
+    font-size: 0.98rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+  }
+
+  .card h2 {
+    margin: 0 0 16px;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+
+  label.lbl {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: stretch;
+    min-width: 0; /* allow shrink inside grid columns */
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color .15s, box-shadow .15s;
+    background: #fff;
+  }
+  .input-wrap .prefix { white-space: nowrap; flex: 0 0 auto; }
+  .input-wrap:focus-within {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 4px rgba(91, 108, 255, 0.12);
+  }
+  .input-wrap .prefix {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #f6f7fb;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-right: 1.5px solid var(--line);
+  }
+  .input-wrap input {
+    border: 0;
+    outline: 0;
+    padding: 12px 14px;
+    font-size: 1rem;
+    width: 100%;
+    min-width: 0; /* allow shrink inside flex/grid so it never forces overflow */
+    background: transparent;
+    color: var(--ink);
+    -moz-appearance: textfield;
+  }
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .input-wrap select {
+    border: 0;
+    outline: 0;
+    background: #f6f7fb;
+    border-left: 1.5px solid var(--line);
+    padding: 0 10px;
+    font-size: 0.9rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row-2 > .field { min-width: 0; }
+  @media (max-width: 380px) { .row-2 { grid-template-columns: 1fr; } }
+
+  .extra-box {
+    margin-top: 8px;
+    border: 1.5px dashed var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    background: #fafbff;
+  }
+  .extra-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .extra-head .ttl { font-weight: 700; font-size: 0.92rem; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #cfd3e6; border-radius: 999px; transition: .2s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 18px; width: 18px;
+    left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + .slider { background: var(--brand); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  .extra-fields { margin-top: 12px; }
+  .extra-fields[hidden] { display: none; }
+  .hint { font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; }
+
+  .btn {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--brand), #7b5bff);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(91, 108, 255, 0.35);
+    transition: transform .08s, box-shadow .15s;
+  }
+  .btn:hover { box-shadow: 0 10px 26px rgba(91, 108, 255, 0.45); }
+  .btn:active { transform: translateY(1px); }
+
+  .alert {
+    margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+    background: #fff0f0; color: var(--bad); font-size: 0.9rem; font-weight: 500;
+    border: 1px solid #ffd5d5;
+  }
+  .alert[hidden] { display: none; }
+
+  /* Results */
+  .results .empty {
+    text-align: center; color: var(--muted); padding: 40px 10px;
+  }
+  .results .empty .big { font-size: 2.4rem; margin-bottom: 8px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .stat {
+    border-radius: 14px;
+    padding: 16px;
+    background: #f7f8ff;
+    border: 1px solid #eceef9;
+  }
+  .stat.brand { background: linear-gradient(135deg, #eef0ff, #e9fbf6); border-color: #e2e6ff; }
+  .stat .k { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .stat .v { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+  .stat .sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+  .savings {
+    border-radius: 14px; padding: 16px; margin-bottom: 18px;
+    background: linear-gradient(135deg, #e9fbf6, #eef0ff);
+    border: 1px solid #d7f5ec;
+  }
+  .savings .k { font-size: 0.82rem; font-weight: 700; color: #0a8f78; margin-bottom: 8px; }
+  .savings .pair { display: flex; gap: 24px; flex-wrap: wrap; }
+  .savings .pair .v { font-size: 1.3rem; font-weight: 800; color: #0a8f78; }
+  .savings .pair .sub { font-size: 0.78rem; color: var(--muted); }
+  .savings[hidden] { display: none; }
+
+  .chart-card { margin-top: 0; }
+  canvas#chart { width: 100%; height: 220px; display: block; }
+
+  .sched-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 18px;
+  }
+  .toggle-btn {
+    background: var(--chip); color: var(--brand); border: 0;
+    padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .table-scroll { overflow-x: auto; margin-top: 12px; border-radius: 12px; border: 1px solid var(--line); }
+  .table-scroll[hidden] { display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 520px; }
+  thead th {
+    text-align: right; padding: 10px 12px; background: #f6f7fb; color: var(--muted);
+    font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; position: sticky; top: 0;
+  }
+  thead th:first-child, tbody td:first-child { text-align: center; }
+  tbody td { padding: 9px 12px; text-align: right; border-top: 1px solid var(--line); }
+  tbody tr.extra-row { background: #fff7f2; }
+  tbody tr.extra-row td:first-child::after {
+    content: "★"; color: var(--accent); margin-left: 4px; font-size: 0.8em;
+  }
+  .badge {
+    display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 7px;
+    border-radius: 6px; background: #fff0e8; color: var(--accent);
+  }
+
+  footer.note { text-align: center; color: #9aa0c0; font-size: 0.8rem; margin-top: 26px; }
+
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: 1fr; }
+    .wrap { padding: 20px 14px 48px; }
+    .stat .v { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <h1>💰 Loan Payoff Calculator</h1>
+    <p>See how fast you'll clear your loan — and how much extra payments save you.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT CARD -->
+    <section class="card">
+      <h2>Loan details</h2>
+
+      <div class="field">
+        <label class="lbl" for="amount">Total loan amount</label>
+        <div class="input-wrap">
+          <span class="prefix">₹</span>
+          <input id="amount" type="number" inputmode="decimal" placeholder="500000" value="500000" min="0" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="rate">Interest rate</label>
+        <div class="input-wrap">
+          <input id="rate" type="number" inputmode="decimal" placeholder="9.5" value="9.5" min="0" step="0.01" />
+          <span class="prefix" style="border-right:0;border-left:1.5px solid var(--line)">%</span>
+          <select id="rateBasis" aria-label="Interest basis">
+            <option value="year" selected>per year</option>
+            <option value="month">per month</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="emi">Monthly payment (EMI)</label>
+        <div class="input-wrap">
+          <span class="prefix">₹</span>
+          <input id="emi" type="number" inputmode="decimal" placeholder="20000" value="20000" min="0" />
+        </div>
+      </div>
+
+      <!-- EXTRA PAYMENT -->
+      <div class="extra-box">
+        <div class="extra-head">
+          <span class="ttl">➕ Extra payment</span>
+          <label class="switch">
+            <input id="extraOn" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="hint" style="margin-top:2px">Pay a one-time lump sum every few months (added on top of the EMI that month).</p>
+
+        <div class="extra-fields" id="extraFields">
+          <div class="row-2">
+            <div class="field" style="margin:0">
+              <label class="lbl" for="extraAmt">Extra amount</label>
+              <div class="input-wrap">
+                <span class="prefix">₹</span>
+                <input id="extraAmt" type="number" inputmode="decimal" placeholder="10000" value="10000" min="0" />
+              </div>
+            </div>
+            <div class="field" style="margin:0">
+              <label class="lbl" for="extraEvery">Every</label>
+              <div class="input-wrap">
+                <input id="extraEvery" type="number" inputmode="numeric" placeholder="6" value="6" min="1" step="1" />
+                <span class="prefix" style="border-right:0;border-left:1.5px solid var(--line)">months</span>
+              </div>
+            </div>
+          </div>
+          <p class="hint">e.g. <b>₹10,000 every 6 months</b> → pay the extra in months 6, 12, 18 … on top of your regular EMI.</p>
+        </div>
+      </div>
+
+      <button class="btn" id="calcBtn">Calculate</button>
+      <div class="alert" id="alert" hidden></div>
+    </section>
+
+    <!-- RESULTS CARD -->
+    <section class="card results" id="resultsCard">
+      <h2>Results</h2>
+      <div id="emptyState" class="empty">
+        <div class="big">📊</div>
+        <div>Enter your loan details and tap <b>Calculate</b> to see your payoff plan.</div>
+      </div>
+
+      <div id="output" hidden>
+        <div class="stat-grid">
+          <div class="stat brand">
+            <div class="k">Time to pay off</div>
+            <div class="v" id="rPayoff">—</div>
+            <div class="sub" id="rPayoffMonths"></div>
+          </div>
+          <div class="stat">
+            <div class="k">Debt-free by</div>
+            <div class="v" id="rDate">—</div>
+            <div class="sub">approx.</div>
+          </div>
+          <div class="stat">
+            <div class="k">Total interest paid</div>
+            <div class="v" id="rInterest">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Total amount paid</div>
+            <div class="v" id="rTotal">—</div>
+            <div class="sub">principal + interest</div>
+          </div>
+        </div>
+
+        <div class="savings" id="savings" hidden>
+          <div class="k">🎉 Thanks to your extra payments</div>
+          <div class="pair">
+            <div>
+              <div class="v" id="rSaveInterest">—</div>
+              <div class="sub">interest saved</div>
+            </div>
+            <div>
+              <div class="v" id="rSaveTime">—</div>
+              <div class="sub">sooner debt-free</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <canvas id="chart"></canvas>
+        </div>
+
+        <div class="sched-head">
+          <h2 style="margin:0">Payment schedule</h2>
+          <button class="toggle-btn" id="schedToggle">Show schedule</button>
+        </div>
+        <div class="table-scroll" id="schedWrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Payment</th>
+                <th>Extra</th>
+                <th>Interest</th>
+                <th>Principal</th>
+                <th>Balance</th>
+              </tr>
+            </thead>
+            <tbody id="schedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="note">
+    Estimates use reducing-balance interest, compounded monthly. Actual bank figures may vary slightly.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const MAX_MONTHS = 1200; // 100-year safety cap
+
+  const fmtINR = (n) =>
+    "₹" + Math.round(n).toLocaleString("en-IN");
+
+  const num = (id) => {
+    const v = parseFloat($(id).value);
+    return isNaN(v) ? 0 : v;
+  };
+
+  const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  // Core simulation -----------------------------------------------------------
+  function simulate(principal, monthlyRate, emi, extraAmt, everyN) {
+    let balance = principal;
+    let month = 0;
+    let totalInterest = 0;
+    let totalPaid = 0;
+    const schedule = [];
+
+    while (balance > 0.005 && month < MAX_MONTHS) {
+      month++;
+      const interest = balance * monthlyRate;
+      const isExtraMonth = extraAmt > 0 && everyN > 0 && month % everyN === 0;
+      let extra = isExtraMonth ? extraAmt : 0;
+      let regular = emi;
+
+      // Don't pay more than what's owed.
+      const owed = balance + interest;
+      let total = regular + extra;
+      if (total > owed) {
+        if (regular >= owed) { regular = owed; extra = 0; }
+        else { extra = owed - regular; }
+        total = regular + extra;
+      }
+
+      const principalPaid = total - interest;
+      balance -= principalPaid;
+      totalInterest += interest;
+      totalPaid += total;
+
+      schedule.push({ month, payment: regular, extra, interest, principalPaid, balance: Math.max(balance, 0) });
+    }
+
+    return {
+      finished: balance <= 0.005,
+      months: month,
+      totalInterest,
+      totalPaid,
+      schedule
+    };
+  }
+
+  // Render --------------------------------------------------------------------
+  function termText(months) {
+    const y = Math.floor(months / 12);
+    const m = months % 12;
+    const parts = [];
+    if (y) parts.push(y + (y === 1 ? " year" : " years"));
+    if (m) parts.push(m + (m === 1 ? " month" : " months"));
+    return parts.join(" ") || "0 months";
+  }
+
+  function futureDate(months) {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    return MONTH_NAMES[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  function showAlert(msg) {
+    const a = $("alert");
+    a.textContent = msg;
+    a.hidden = false;
+  }
+  function clearAlert() { $("alert").hidden = true; }
+
+  let lastSchedule = null;
+
+  function calculate() {
+    clearAlert();
+    const amount = num("amount");
+    const rateInput = num("rate");
+    const emi = num("emi");
+    const extraOn = $("extraOn").checked;
+    const extraAmt = extraOn ? num("extraAmt") : 0;
+    const everyN = extraOn ? Math.max(1, Math.round(num("extraEvery"))) : 0;
+
+    const monthlyRate = $("rateBasis").value === "year"
+      ? rateInput / 100 / 12
+      : rateInput / 100;
+
+    // Validation
+    if (amount <= 0) { showAlert("Please enter a loan amount greater than 0."); return; }
+    if (emi <= 0) { showAlert("Please enter a monthly payment (EMI) greater than 0."); return; }
+
+    const firstInterest = amount * monthlyRate;
+    if (emi <= firstInterest && extraAmt <= 0) {
+      showAlert(
+        "Your EMI (" + fmtINR(emi) + ") is less than the first month's interest (" +
+        fmtINR(firstInterest) + "). The loan will never be paid off — increase the EMI."
+      );
+      return;
+    }
+
+    const main = simulate(amount, monthlyRate, emi, extraAmt, everyN);
+
+    if (!main.finished) {
+      showAlert("With these values the loan isn't paid off within 100 years. Try a higher EMI or larger extra payment.");
+      return;
+    }
+
+    // Baseline (no extra) for savings comparison
+    let savings = null;
+    if (extraAmt > 0 && everyN > 0) {
+      const base = simulate(amount, monthlyRate, emi, 0, 0);
+      if (base.finished) {
+        savings = {
+          interest: base.totalInterest - main.totalInterest,
+          months: base.months - main.months
+        };
+      }
+    }
+
+    renderResults(main, savings);
+  }
+
+  function renderResults(res, savings) {
+    $("emptyState").hidden = true;
+    $("output").hidden = false;
+
+    $("rPayoff").textContent = termText(res.months);
+    $("rPayoffMonths").textContent = res.months + " monthly payments";
+    $("rDate").textContent = futureDate(res.months);
+    $("rInterest").textContent = fmtINR(res.totalInterest);
+    $("rTotal").textContent = fmtINR(res.totalPaid);
+
+    const sv = $("savings");
+    if (savings && (savings.interest > 1 || savings.months > 0)) {
+      sv.hidden = false;
+      $("rSaveInterest").textContent = fmtINR(Math.max(0, savings.interest));
+      $("rSaveTime").textContent = termText(Math.max(0, savings.months));
+    } else {
+      sv.hidden = true;
+    }
+
+    // Schedule table
+    const body = $("schedBody");
+    body.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    res.schedule.forEach((r) => {
+      const tr = document.createElement("tr");
+      if (r.extra > 0) tr.className = "extra-row";
+      tr.innerHTML =
+        "<td>" + r.month + "</td>" +
+        "<td>" + fmtINR(r.payment) + "</td>" +
+        "<td>" + (r.extra > 0 ? '<span class="badge">' + fmtINR(r.extra) + "</span>" : "—") + "</td>" +
+        "<td>" + fmtINR(r.interest) + "</td>" +
+        "<td>" + fmtINR(r.principalPaid) + "</td>" +
+        "<td>" + fmtINR(r.balance) + "</td>";
+      frag.appendChild(tr);
+    });
+    body.appendChild(frag);
+
+    lastSchedule = res.schedule;
+    drawChart(res.schedule);
+  }
+
+  // Simple balance-over-time line chart --------------------------------------
+  function drawChart(schedule) {
+    const canvas = $("chart");
+    const cssW = canvas.clientWidth || canvas.parentElement.clientWidth || 600;
+    const cssH = 220;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = cssW * dpr;
+    canvas.height = cssH * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const padL = 8, padR = 8, padT = 14, padB = 24;
+    const w = cssW - padL - padR;
+    const h = cssH - padT - padB;
+
+    // Points: start at full balance (month 0), then each month's ending balance.
+    const pts = [schedule.length ? schedule[0].balance + schedule[0].principalPaid : 0]
+      .concat(schedule.map((r) => r.balance));
+    const maxBal = Math.max.apply(null, pts) || 1;
+    const n = pts.length - 1 || 1;
+
+    const x = (i) => padL + (i / n) * w;
+    const y = (v) => padT + h - (v / maxBal) * h;
+
+    // gridlines
+    ctx.strokeStyle = "#eef0f6";
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const gy = padT + (h * g) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + w, gy); ctx.stroke();
+    }
+
+    // area fill
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + h);
+    grad.addColorStop(0, "rgba(91,108,255,0.30)");
+    grad.addColorStop(1, "rgba(91,108,255,0.02)");
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(pts[0]));
+    pts.forEach((v, i) => ctx.lineTo(x(i), y(v)));
+    ctx.lineTo(x(n), padT + h);
+    ctx.lineTo(x(0), padT + h);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // line
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(pts[0]));
+    pts.forEach((v, i) => ctx.lineTo(x(i), y(v)));
+    ctx.strokeStyle = "#5b6cff";
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // mark extra-payment months
+    ctx.fillStyle = "#ff7a59";
+    schedule.forEach((r, i) => {
+      if (r.extra > 0) {
+        ctx.beginPath();
+        ctx.arc(x(i + 1), y(r.balance), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // x labels (start / payoff)
+    ctx.fillStyle = "#9aa0c0";
+    ctx.font = "11px -apple-system, Segoe UI, sans-serif";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText("Now", padL, padT + h + 7);
+    ctx.textAlign = "right";
+    ctx.fillText(termText(schedule.length), padL + w, padT + h + 7);
+  }
+
+  // Wiring --------------------------------------------------------------------
+  $("calcBtn").addEventListener("click", calculate);
+
+  $("extraOn").addEventListener("change", function () {
+    $("extraFields").hidden = !this.checked;
+    if (!$("output").hidden) calculate();
+  });
+
+  $("schedToggle").addEventListener("click", function () {
+    const wrap = $("schedWrap");
+    wrap.hidden = !wrap.hidden;
+    this.textContent = wrap.hidden ? "Show schedule" : "Hide schedule";
+  });
+
+  // Live recalculation as the user types (only after first calculate).
+  let liveReady = false;
+  ["amount", "rate", "rateBasis", "emi", "extraAmt", "extraEvery"].forEach((id) => {
+    $(id).addEventListener("input", () => { if (liveReady) calculate(); });
+  });
+
+  // Recalc chart on resize.
+  let rt;
+  window.addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (lastSchedule) drawChart(lastSchedule); }, 150);
+  });
+
+  // Initial calculation with default values.
+  calculate();
+  liveReady = true;
+})();
+</script>
+</body>
+</html>
